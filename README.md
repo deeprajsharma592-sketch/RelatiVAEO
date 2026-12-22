@@ -152,12 +152,30 @@ OpenCode (`opencode.json`):
       "relativ-aeo": {
         "type": "remote",
         "url": "http://127.0.0.1:8025/mcp",
-        "oauth": false
+        "oauth": false,
+        "codemode": false,
+        "protocol": "legacy"
       }
     }
   }
 }
 ```
+
+### T3 Code / OpenCode desktop
+
+T3 Code reads the same OpenCode config. The reliable setup is:
+
+1. Keep the SSH tunnel open:
+
+```bash
+ssh -N -L 8025:127.0.0.1:8025 relativserver
+```
+
+2. Add the server to the global config at `~/.config/opencode/opencode.json` (or a project `opencode.json` if you only want it in this repo), using the `relativ-aeo` block above. `oauth: false` is required because this server has no auth; `protocol: "legacy"` avoids the newer-protocol probe.
+
+3. Open a new T3 Code thread or reload the current one. The tools appear as `relativ_aeo_list_actions`, `relativ_aeo_get_action`, `relativ_aeo_search_actions`, `relativ_aeo_get_report`, `relativ_aeo_get_run_summary`, and `relativ_aeo_list_runs`.
+
+The endpoint is read-only and only bound to loopback on `relativserver`; do not expose port `8025` publicly.
 
 ## Tests
 
