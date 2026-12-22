@@ -217,7 +217,10 @@ class PageSnapshot:
 
     @property
     def ok(self) -> bool:
-        return self.status_code == 200 and not self.error and bool(self.markdown.strip())
+        # Crawl4AI can return a 3xx status with the final page content when the
+        # URL is a canonical redirect (for example www -> apex). Treat a
+        # content-bearing 2xx/3xx as usable evidence; never treat 4xx/5xx as ok.
+        return 200 <= self.status_code < 400 and not self.error and bool(self.markdown.strip())
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

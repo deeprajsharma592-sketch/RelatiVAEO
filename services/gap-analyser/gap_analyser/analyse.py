@@ -162,6 +162,37 @@ def _dedupe_names(values: Iterable[str]) -> list[str]:
     return out
 
 
+def _canonical_brand_names(values: Iterable[str], subjects: Iterable[object]) -> list[str]:
+    """Merge aliases such as OpusClip/Vizard.ai into the tracked display name."""
+    lookup: dict[str, str] = {}
+    for subject in subjects:
+        name = str(getattr(subject, "name", "") or "").strip()
+        if not name:
+            continue
+        lookup[name.lower()] = name
+        for alias in getattr(subject, "aliases", ()) or ():
+            alias = str(alias or "").strip().lower()
+            if alias:
+                lookup[alias] = name
+        for domain in getattr(subject, "domains", ()) or ():
+            domain = str(domain or "").strip().lower().removeprefix("www.")
+            if domain:
+                lookup[domain] = name
+    out: list[str] = []
+    seen: set[str] = set()
+    for raw in values:
+        name = re.sub(r"\s+", " ", str(raw or "")).strip()
+        if len(name) < 2 or len(name) > 80:
+            continue
+        canonical = lookup.get(name.lower(), name)
+        key = canonical.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(canonical)
+    return out
+
+
 @dataclass
 class AnalysisOptions:
     limit_prompts: int | None = None
@@ -399,16 +430,17 @@ class GapAnalyser:
 
         tracked_brands = [m.entity for m in snapshot.mentions_top if m.entity]
         tracked_brands.extend(name for run in runs for name in run.competitors_mentioned if name)
-        brands = _dedupe_names(tracked_brands)
+        brands = _canonical_brand_names(tracked_brands, self.subjects)
         if not brands and details:
             try:
-                brands = _dedupe_names(
+                brands = _canonical_brand_names(
                     await self.llm.tag_brands(
                         prompt.value,
                         [d.answer_text[:5000] for d in details],
                         max_tokens=self.settings.tagging_max_tokens,
                         temperature=0.1,
-                    )
+                    ),
+                    self.subjects,
                 )
             except (SpendCapReached, BudgetUnavailable):
                 raise
@@ -423,7 +455,7 @@ class GapAnalyser:
                     max_tokens=self.settings.tagging_max_tokens,
                     temperature=0.1,
                 )
-                brands = _dedupe_names([*brands, *extra])
+                brands = _canonical_brand_names([*brands, *extra], self.subjects)
             except (SpendCapReached, BudgetUnavailable):
                 raise
             except Exception:

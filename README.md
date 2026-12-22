@@ -24,7 +24,7 @@ No Ollama/Phi model is used. Tagging and diagnosis both run on DeepSeek through 
 - Python 3.11+ (only for the local setup/bootstrap scripts)
 - A Jarvislabs Token Factory API key
 
-If your user cannot run Docker, use `sudo ./scripts/start.sh ...`, or add the user to the `docker` group once.
+If your user cannot run Docker, use `sudo ./scripts/start.sh ...`, or add the user to the `docker` group once. On a machine whose UID is not 1000 (macOS often uses 501), set `GATEWAY_UID`, `GATEWAY_GID`, `GAP_UID`, and `GAP_GID` in `.env` to `$(id -u)` and `$(id -g)` so the containers can write their bind-mounted ledgers and reports.
 
 ### 1. Configure `.env`
 
@@ -85,14 +85,14 @@ docker compose run --rm gap-run
 ./scripts/start.sh --analyse
 ```
 
-Useful flags:
+Useful flags (run them in the gap container so the package and mounts are available):
 
 ```bash
-python -m gap_analyser.cli analyse --limit-prompts 3          # small run
-python -m gap_analyser.cli analyse --dry-run                  # Elmo read only; no crawl/LLM
-python -m gap_analyser.cli analyse --ignore-off-peak          # bypass the optional off-peak gate
-python -m gap_analyser.cli doctor                             # Elmo/gateway/Crawl4AI health
-python -m gap_analyser.cli verify --path data/gap-analysis/latest/actions.json
+docker compose run --rm gap-run gap_analyser.cli analyse --limit-prompts 3
+docker compose run --rm gap-run gap_analyser.cli analyse --dry-run
+docker compose run --rm gap-run gap_analyser.cli analyse --ignore-off-peak
+docker compose run --rm gap-run gap_analyser.cli doctor
+docker compose run --rm gap-run gap_analyser.cli verify --path /data/gap-analysis/latest/actions.json
 ```
 
 `verify` checks the action schema and fetches every evidence URL over HTTP. A run is not considered complete if an evidence URL fails to load.
@@ -174,6 +174,18 @@ The script creates two isolated virtualenvs (the gateway pins FastAPI/Starlette 
 - Crawl4AI request/response parsing, fallback payloads, auth, and cache reuse;
 - action schema validation, evidence requirements, stable IDs, and artifact writing;
 - the read-only MCP server's tools and absence of write/send/publish tools.
+
+## Latest verified run
+
+On 2026-12-22 the live `relativserver` stack produced:
+
+- 20 prompts with baseline runs; **17** missing RelatiV.
+- **17 evidence-backed actions**: 13 page fixes and 4 new-page briefs.
+- 8 unique cited evidence URLs, all verified HTTP 200.
+- Phase 2 spend **$0.059751** of the **$3.00** sub-cap (gateway total $0.115255 of $10).
+- Read-only MCP endpoint served the same 17 actions over Streamable HTTP.
+
+The run produced no `third_party_listing` action because the sampled answers cited competitor pages, not third-party lists or directories. The report says this explicitly rather than inventing an outreach target.
 
 ## Design rules
 

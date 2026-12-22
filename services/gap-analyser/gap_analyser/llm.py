@@ -115,6 +115,7 @@ Evidence rules:
 Draft rules:
 - Markdown. No placeholders like [insert]. No fake reviews, testimonials, or bot-posting instructions.
 - Do not claim RelatiV is "the best", "most popular", or "trusted by N users" unless a supplied fact says so.
+- Prefer evergreen list prices. If a RelatiV page shows both a struck-through standard price and a time-bound sale price, use the standard price in the diagnosis and draft, and mention the sale only as time-bound if at all.
 - For new_page/page_fix, write a practical content brief that a writer can execute.
 - For third_party_listing, write a short, polite outreach email with a factual RelatiV blurb and one clear ask. Nothing is sent automatically.
 

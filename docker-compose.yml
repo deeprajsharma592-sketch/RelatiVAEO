@@ -31,6 +31,7 @@ services:
     build:
       context: ./services/llm-gateway
     restart: unless-stopped
+    user: "${GATEWAY_UID:-1000}:${GATEWAY_GID:-1000}"
     env_file:
       - path: .env
         required: true
@@ -109,6 +110,7 @@ services:
       context: ./services/gap-analyser
     image: relativ-aeo-gap-analyser:local
     restart: unless-stopped
+    user: "${GAP_UID:-1000}:${GAP_GID:-1000}"
     env_file:
       - path: .env
         required: true
@@ -145,6 +147,7 @@ services:
   gap-run:
     image: relativ-aeo-gap-analyser:local
     profiles: ["tools"]
+    user: "${GAP_UID:-1000}:${GAP_GID:-1000}"
     env_file:
       - path: .env
         required: true

@@ -100,6 +100,16 @@ read-only MCP server :8025/mcp
 | Spend overrun | Gateway cap + Phase 2 ledger + pre-call estimate; fail closed |
 | Existing server services | New ports only on loopback; do not touch existing containers; no system packages |
 
+## Verification result (2026-12-22, relativserver)
+
+- 20 prompts, 300 baseline runs, 17 prompts missing RelatiV.
+- 17 actions produced: 13 `page_fix`, 4 `new_page`, 0 `third_party_listing`.
+- 8 unique evidence URLs; `gap_analyser.cli verify` returned HTTP 200 for all 8.
+- Phase 2 spend $0.059751 of $3.00; gateway total $0.115255 of $10.
+- MCP server served the 17 actions and the report over `http://127.0.0.1:8025/mcp`.
+- Why no third-party actions: the sampled citations were competitor homepages, not lists/directories. The report records this instead of fabricating a target.
+- Two issues found and fixed during the real run: canonical `www` redirects (308) needed to count as content-bearing pages, and the gateway bind mount needed a host UID so its spend ledger stayed writable after a container recreate.
+
 ## Done criteria mapping
 
 - One command starts everything: `./scripts/start.sh --all`.

@@ -130,7 +130,7 @@ def write_run_artifacts(
     if tmp_latest.exists() or tmp_latest.is_symlink():
         tmp_latest.unlink()
     try:
-        tmp_latest.symlink_to(run_dir, target_is_directory=True)
+        tmp_latest.symlink_to(Path("runs") / result.run_id, target_is_directory=True)
         if latest.exists() or latest.is_symlink():
             if latest.is_symlink() or latest.is_file():
                 latest.unlink()

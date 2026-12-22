@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import os
 import secrets
 from pathlib import Path
 
@@ -66,6 +67,15 @@ def main() -> None:
 
     if not merged.get("GAP_MAX_USD"):
         merged["GAP_MAX_USD"] = "3.00"
+
+    if not merged.get("GATEWAY_UID"):
+        merged["GATEWAY_UID"] = str(os.getuid())
+    if not merged.get("GATEWAY_GID"):
+        merged["GATEWAY_GID"] = str(os.getgid())
+    if not merged.get("GAP_UID"):
+        merged["GAP_UID"] = merged["GATEWAY_UID"]
+    if not merged.get("GAP_GID"):
+        merged["GAP_GID"] = merged["GATEWAY_GID"]
 
     if not merged.get("BETTER_AUTH_SECRET") or merged["BETTER_AUTH_SECRET"].startswith("replace-with"):
         merged["BETTER_AUTH_SECRET"] = secrets.token_hex(32)

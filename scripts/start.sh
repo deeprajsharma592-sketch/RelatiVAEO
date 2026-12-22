@@ -40,7 +40,7 @@ if ! docker info >/dev/null 2>&1; then
   DOCKER=(sudo docker)
 fi
 
-mkdir -p data/gap-analysis
+mkdir -p data/gateway data/gap-analysis
 "${DOCKER[@]}" compose up -d --build
 "$PYTHON_BIN" scripts/bootstrap_elmo.py "${BOOTSTRAP_ARGS[@]}"
 
