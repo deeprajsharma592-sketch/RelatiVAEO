@@ -1,0 +1,172 @@
+name: relativ-aeo-elmo
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: elmo
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  db-migrate:
+    image: elmohq/elmo-db-migrate:0.8.2
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/elmo
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  llm-gateway:
+    build:
+      context: ./services/llm-gateway
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      CONFIG_PATH: /config/config.yaml
+      SPEND_LEDGER_PATH: /data/spend_ledger.json
+    volumes:
+      - ./config.yaml:/config/config.yaml:ro
+      - ./data/gateway:/data
+    ports:
+      - "127.0.0.1:${LLM_GATEWAY_PORT:-8015}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  crawl4ai:
+    image: unclecode/crawl4ai:0.9.6
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      CRAWL4AI_API_TOKEN: ${CRAWL4AI_API_TOKEN:?CRAWL4AI_API_TOKEN is required}
+      CRAWL4AI_ALLOW_DEEP_CRAWL: "false"
+      CRAWL4_AI_BASE_DIRECTORY: /var/lib/crawl4ai
+    ports:
+      - "127.0.0.1:${CRAWL4AI_PORT:-11235}:11235"
+    shm_size: "1gb"
+    volumes:
+      - crawl4ai_cache:/var/lib/crawl4ai
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11235/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+  web:
+    image: elmohq/elmo-web:0.8.2
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: true
+    ports:
+      - "${ELMO_BIND_IP:-127.0.0.1}:${ELMO_PORT:-1515}:3000"
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+      llm-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  worker:
+    image: elmohq/elmo-worker:0.8.2
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: true
+    stop_grace_period: 35s
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+      llm-gateway:
+        condition: service_healthy
+
+  gap-analyser:
+    build:
+      context: ./services/gap-analyser
+    image: relativ-aeo-gap-analyser:local
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      ELMO_BASE_URL: http://web:3000
+      LLM_GATEWAY_URL: http://llm-gateway:8000
+      CRAWL4AI_URL: http://crawl4ai:11235
+      GAP_DATA_DIR: /data/gap-analysis
+      GAP_ACTIONS_DIR: /data/gap-analysis
+      GAP_MAX_USD: ${GAP_MAX_USD:-3.00}
+      MCP_TRANSPORT: streamable-http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: 8025
+    volumes:
+      - ./config.yaml:/config/config.yaml:ro
+      - ./data/gap-analysis:/data/gap-analysis
+    ports:
+      - "127.0.0.1:${GAP_MCP_PORT:-8025}:8025"
+    depends_on:
+      llm-gateway:
+        condition: service_healthy
+      crawl4ai:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.create_connection(('127.0.0.1',8025),2); s.close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    command: ["gap_analyser.mcp_server"]
+
+  gap-run:
+    image: relativ-aeo-gap-analyser:local
+    profiles: ["tools"]
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      ELMO_BASE_URL: http://web:3000
+      LLM_GATEWAY_URL: http://llm-gateway:8000
+      CRAWL4AI_URL: http://crawl4ai:11235
+      GAP_DATA_DIR: /data/gap-analysis
+      GAP_ACTIONS_DIR: /data/gap-analysis
+      GAP_MAX_USD: ${GAP_MAX_USD:-3.00}
+    volumes:
+      - ./config.yaml:/config/config.yaml:ro
+      - ./data/gap-analysis:/data/gap-analysis
+    depends_on:
+      llm-gateway:
+        condition: service_healthy
+      crawl4ai:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    command: ["gap_analyser.cli", "analyse"]
+
+volumes:
+  postgres_data:
+  crawl4ai_cache:

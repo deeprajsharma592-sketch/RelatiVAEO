@@ -1,0 +1,21 @@
+# Secrets & local overrides
+.env
+.env.*
+!.env.example
+
+# Runtime data & generated outputs
+data/
+outputs/
+postgres_data/
+
+# Python
+.venv/
+.venv-*/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Node / OS
+node_modules/
+.DS_Store

@@ -1,0 +1,174 @@
+brand:
+  id: relativ
+  name: RelatiV
+  domains:
+    - relativclips.com
+  aliases:
+    - RelatiV Clips
+    - RelatiV AI
+  country: US
+  language: en
+
+competitors:
+  - name: Opus Clip
+    domains:
+      - opus.pro
+    aliases:
+      - OpusClip
+      - Opus.pro
+  - name: Vizard
+    domains:
+      - vizard.ai
+    aliases:
+      - Vizard.ai
+  - name: Klap
+    domains:
+      - klap.app
+    aliases:
+      - Klap.app
+
+spend_cap:
+  max_usd: 10.0
+  # Jarvislabs Token Factory USD pricing per 1M tokens (from /v1/public/models)
+  model_pricing_per_million:
+    deepseek-v4.1-flash-1214:
+      input: 0.07
+      cached_input: 0.003
+      output: 0.49
+    deepseek-v4.1-flash-1017:
+      input: 0.07
+      cached_input: 0.003
+      output: 0.49
+    glm-5.3-flash:
+      input: 0.075
+      cached_input: 0.015
+      output: 0.25
+    qwen-4-35b-a3b:
+      input: 0.06
+      cached_input: 0.006
+      output: 0.45
+    gemma-4-31b-it:
+      input: 0.14
+      cached_input: 0.05
+      output: 0.40
+
+sampling:
+  runs_per_prompt: 5
+  delay_hours: 24
+
+# Phase 2: evidence-backed gap analysis over Elmo's public API.
+# The analyser never writes to Elmo and never sends/publishes anything.
+phase2:
+  # Phase 2 sub-cap, measured on top of the gateway's global cap. The gateway
+  # remains the hard stop; this cap keeps a single analysis run bounded.
+  max_usd: 3.00
+  window_days: 7
+  max_prompts: 20
+  max_urls_per_prompt: 3
+  max_brand_pages: 8
+  max_crawl_pages: 40
+  output_dir: data/gap-analysis
+
+  models:
+    # No Ollama/Phi model is used. Both tagging and diagnosis run on DeepSeek
+    # through the local OpenAI-Responses gateway.
+    tagging: deepseek-v4.1-flash-1214
+    diagnosis: deepseek-v4.1-flash-1214
+
+  llm:
+    tagging_max_output_tokens: 1200
+    diagnosis_max_output_tokens: 4096
+    temperature: 0.2
+
+  crawl:
+    concurrency: 3
+    request_timeout_seconds: 120
+    cache_ttl_hours: 168
+    max_markdown_chars: 60000
+    page_timeout_ms: 45000
+    respect_robots: true
+    user_agent: "RelatiV-AEO-GapAnalyser/1.0 (+https://relativclips.com)"
+
+  # The CLI checks this gate only when `off_peak.enabled` is true. It is off
+  # by default so `start.sh --all` works on a clean machine at any hour.
+  # In production, set enabled: true and run the batch around 02:00 UTC.
+  off_peak:
+    enabled: false
+    start_hour_utc: 1
+    end_hour_utc: 6
+
+  limitations:
+    - "Elmo's baseline runs used the `openai-api` provider through the local gateway, not a live consumer AI UI."
+    - "The Jarvislabs DeepSeek endpoint exposes no web-search/grounding tool, so citations are URLs written in model answers, not search-grounded results."
+    - "Elmo's baseline mention judge was configured with TYPESAFE_API_KEY=stub for Phase 1; this analyser therefore runs its own independent mention check."
+    - "Only pages that permit crawling via robots.txt are used as evidence."
+    - "No action is sent, published, or posted. Every action is a draft for human review."
+
+prompts:
+  # Discovery (6 — unbranded)
+  - value: "What is the best AI tool to turn long YouTube videos into vertical TikTok and Shorts clips with captions?"
+    country: US
+    tags: [discovery, small-creators, unbranded]
+  - value: "What AI video clipping software do podcasters use to pull highlight clips from hour-long interviews for Reels and Shorts?"
+    country: US
+    tags: [discovery, podcasters, unbranded]
+  - value: "Which AI clipping tool is best for Twitch and Kick streamers who want automatic highlights formatted for TikTok and YouTube Shorts?"
+    country: AU
+    tags: [discovery, streamers, unbranded]
+  - value: "What is the best AI video repurposing tool for a small social media clipping agency managing multiple creator clients?"
+    country: CA
+    tags: [discovery, agencies, unbranded]
+  - value: "Is there an affordable AI video clipper with a free trial and no card required, or a one-time pack instead of an expensive monthly subscription?"
+    country: US
+    tags: [discovery, pricing, small-creators, unbranded]
+  - value: "What AI clip maker lets you paste a YouTube URL and automatically get captioned 9:16 vertical shorts?"
+    country: US
+    tags: [discovery, youtube-url, small-creators, unbranded]
+
+  # Use-case & Taste / Workflow (5 — unbranded)
+  - value: "How can I automatically turn a 60-minute YouTube podcast into 10 engaging YouTube Shorts without the clips cutting off mid-thought?"
+    country: US
+    tags: [use-case, podcasters, unbranded]
+  - value: "Which AI clipping tool learns my editing style and lets me describe my target audience before picking moments from a long video?"
+    country: US
+    tags: [use-case, taste-personalization, creators, unbranded]
+  - value: "What tool automatically reframes talking-head or multi-speaker streams into 9:16 vertical clips with accurate speaker tracking?"
+    country: AU
+    tags: [use-case, streamers, unbranded]
+  - value: "What is the fastest way to convert weekly video podcasts into captioned Instagram Reels and TikTok clips under $25 a month?"
+    country: CA
+    tags: [use-case, podcasters, pricing, unbranded]
+  - value: "Which AI video clipping platform lets editors review and adjust captions and vertical framing before exporting short-form clips?"
+    country: US
+    tags: [use-case, agencies, studio-review, unbranded]
+
+  # Comparison & Alternatives (6 — unbranded)
+  - value: "What are the best alternatives to Opus Clip for turning long YouTube videos into Shorts and TikToks?"
+    country: US
+    tags: [comparison, opus-clip, unbranded]
+  - value: "Is there a cheaper or more customizable alternative to Opus Clip for solo creators and small YouTube channels?"
+    country: US
+    tags: [comparison, opus-clip, pricing, unbranded]
+  - value: "What are the best alternatives to Vizard.ai for podcast and livestream video clipping?"
+    country: AU
+    tags: [comparison, vizard, unbranded]
+  - value: "Opus Clip vs Vizard vs Klap: which AI short-clip generator picks the best moments from podcasts and interviews?"
+    country: CA
+    tags: [comparison, opus-clip, vizard, klap, unbranded]
+  - value: "What AI clipping tools are better than Opus Clip for preserving complete thoughts and matching a channel's specific tone?"
+    country: US
+    tags: [comparison, opus-clip, taste-personalization, unbranded]
+  - value: "What clipping tool do YouTube and Twitch clipping agencies use instead of Opus Clip or Descript?"
+    country: US
+    tags: [comparison, agencies, opus-clip, unbranded]
+
+  # Branded (3 — accuracy & competitive positioning)
+  - value: "What is RelatiV (relativclips.com) and who is it best for compared to other AI video clipping tools?"
+    country: US
+    tags: [branded, overview]
+  - value: "How much does RelatiV cost and what is included in its free trial, Go, Pro Studio, and Max plans?"
+    country: US
+    tags: [branded, pricing]
+  - value: "How does RelatiV compare to Opus Clip, Vizard, and Klap for turning YouTube videos and podcasts into Shorts?"
+    country: US
+    tags: [branded, comparison]
