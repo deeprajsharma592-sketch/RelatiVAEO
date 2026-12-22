@@ -181,8 +181,8 @@ On 2026-12-22 the live `relativserver` stack produced:
 
 - 20 prompts with baseline runs; **17** missing RelatiV.
 - **17 evidence-backed actions**: 13 page fixes and 4 new-page briefs.
-- 8 unique cited evidence URLs, all verified HTTP 200.
-- Phase 2 spend **$0.059751** of the **$3.00** sub-cap (gateway total $0.115255 of $10).
+- 9 unique cited evidence URLs, all verified HTTP 200/206.
+- Phase 2 spend **$0.083547** of the **$3.00** sub-cap (gateway total $0.139051 of $10).
 - Read-only MCP endpoint served the same 17 actions over Streamable HTTP.
 
 The run produced no `third_party_listing` action because the sampled answers cited competitor pages, not third-party lists or directories. The report says this explicitly rather than inventing an outreach target.
