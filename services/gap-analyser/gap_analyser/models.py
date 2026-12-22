@@ -266,6 +266,7 @@ class Action:
     status: str = DEFAULT_STATUS
     brands: list[str] = field(default_factory=list)
     source_run_ids: list[str] = field(default_factory=list)
+    cited_urls: list[Citation] = field(default_factory=list)
     confidence: float = 0.0
     created_at: str = field(default_factory=utc_now_iso)
     title: str = ""
@@ -291,6 +292,7 @@ class Action:
             "status": self.status,
             "brands": self.brands,
             "source_run_ids": self.source_run_ids,
+            "cited_urls": [c.to_dict() for c in self.cited_urls],
             "confidence": self.confidence,
             "created_at": self.created_at,
         }

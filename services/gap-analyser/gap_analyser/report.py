@@ -103,6 +103,14 @@ def render_report(result: AnalysisResult) -> str:
             for quote_line in textwrap.wrap(item.quote, width=160):
                 add(f"> {quote_line}")
             add("")
+        if action.cited_urls:
+            add("**All cited URLs for this prompt**")
+            add("")
+            add("| URL | Cites | Title |")
+            add("| --- | ---: | --- |")
+            for citation in action.cited_urls:
+                add(f"| <{citation.url}> | {citation.count} | {_cell(citation.title or '', 70)} |")
+            add("")
         add("**Draft**")
         add("")
         add("~~~markdown")

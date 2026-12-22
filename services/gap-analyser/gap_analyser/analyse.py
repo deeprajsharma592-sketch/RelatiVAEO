@@ -499,6 +499,7 @@ class GapAnalyser:
             brand_pages,
             brands=brands,
             source_run_ids=[d.summary.id for d in details],
+            cited_urls=citations,
         )
         return _PromptOutcome(action=action, skip=skip, pages=pages)
 
@@ -511,6 +512,7 @@ class GapAnalyser:
         brand_pages: list[PageSnapshot],
         brands: list[str] | None = None,
         source_run_ids: list[str] | None = None,
+        cited_urls: list[Citation] | None = None,
     ) -> tuple[Action | None, SkipRecord | None]:
         page_by_url: dict[str, PageSnapshot] = {}
         for page in pages:
@@ -560,7 +562,7 @@ class GapAnalyser:
         action_type = self._classify_action(prompt, target_url, evidence, brand_pages, action_type)
         target_url = self._resolve_target(prompt, action_type, target_url, evidence, brand_pages)
 
-        facts_corpus = "\n\n".join(p.markdown for p in brand_pages if p.ok)
+        facts_corpus = "\n\n".join(p.markdown for p in [*brand_pages, *pages] if p.ok)
         draft_text = draft.draft.strip()
         bad_claims = unsupported_claims(draft_text, facts_corpus) if draft_text else []
         if not draft_text or bad_claims:
@@ -585,6 +587,7 @@ class GapAnalyser:
             status="draft",
             brands=brands or [],
             source_run_ids=source_run_ids or [],
+            cited_urls=cited_urls or [],
             confidence=confidence,
             created_at=utc_now_iso(),
             title=title,

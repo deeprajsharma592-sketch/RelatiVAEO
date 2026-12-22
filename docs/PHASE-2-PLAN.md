@@ -103,9 +103,9 @@ read-only MCP server :8025/mcp
 ## Verification result (2026-12-22, relativserver)
 
 - 20 prompts, 300 baseline runs, 17 prompts missing RelatiV.
-- 17 actions produced: 13 `page_fix`, 4 `new_page`, 0 `third_party_listing`.
+- 17 actions produced: 15 `page_fix`, 2 `new_page`, 0 `third_party_listing`.
 - 9 unique evidence URLs; `gap_analyser.cli verify` returned HTTP 200/206 for all 9.
-- Phase 2 spend $0.083547 of $3.00; gateway total $0.139051 of $10.
+- Phase 2 spend $0.128144 of $3.00; gateway total $0.183648 of $10.
 - MCP server served the 17 actions and the report over `http://127.0.0.1:8025/mcp`.
 - Why no third-party actions: the sampled citations were competitor homepages, not lists/directories. The report records this instead of fabricating a target.
 - Two issues found and fixed during the real run: canonical `www` redirects (308) needed to count as content-bearing pages, and the gateway bind mount needed a host UID so its spend ledger stayed writable after a container recreate.
