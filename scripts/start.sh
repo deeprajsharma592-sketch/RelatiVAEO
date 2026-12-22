@@ -41,6 +41,18 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 mkdir -p data/gateway data/gap-analysis
+if [[ "$(id -u)" -eq 0 ]]; then
+  GATEWAY_UID_VALUE="$(awk -F= '/^GATEWAY_UID=/{print $2}' .env | tail -1)"
+  GATEWAY_GID_VALUE="$(awk -F= '/^GATEWAY_GID=/{print $2}' .env | tail -1)"
+  GAP_UID_VALUE="$(awk -F= '/^GAP_UID=/{print $2}' .env | tail -1)"
+  GAP_GID_VALUE="$(awk -F= '/^GAP_GID=/{print $2}' .env | tail -1)"
+  if [[ -n "${GATEWAY_UID_VALUE}" && -n "${GATEWAY_GID_VALUE}" ]]; then
+    chown -R "${GATEWAY_UID_VALUE}:${GATEWAY_GID_VALUE}" data/gateway
+  fi
+  if [[ -n "${GAP_UID_VALUE}" && -n "${GAP_GID_VALUE}" ]]; then
+    chown -R "${GAP_UID_VALUE}:${GAP_GID_VALUE}" data/gap-analysis
+  fi
+fi
 "${DOCKER[@]}" compose up -d --build
 "$PYTHON_BIN" scripts/bootstrap_elmo.py "${BOOTSTRAP_ARGS[@]}"
 
