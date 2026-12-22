@@ -258,8 +258,8 @@ class GapAnalyser:
         missing.sort(key=lambda p: p.value.lower())
         if options.prompt_ids:
             missing = [p for p in missing if p.id in options.prompt_ids]
-        if options.limit_prompts is not None:
-            missing = missing[: max(0, options.limit_prompts)]
+        effective_limit = options.limit_prompts if options.limit_prompts is not None else self.settings.max_prompts
+        missing = missing[: max(0, effective_limit)]
 
         brand_pages = await self._load_brand_pages(missing)
         for page in brand_pages:
